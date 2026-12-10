@@ -1,4 +1,6 @@
 window.AppLedger = {
+  pendingFile: null,
+
   init() {
     const qty = document.getElementById('entryQty');
     const price = document.getElementById('entryPrice');
@@ -15,6 +17,45 @@ window.AppLedger = {
       .addEventListener('click', () => this.addEntry());
     document.getElementById('submitReportBtn')
       .addEventListener('click', () => this.submitReport());
+
+    document.getElementById('btnCamera')
+      .addEventListener('click', () => this.handlePick('camera'));
+    document.getElementById('btnGallery')
+      .addEventListener('click', () => this.handlePick('gallery'));
+    document.getElementById('btnClearPhoto')
+      .addEventListener('click', () => this.clearPhoto());
+  },
+
+  async handlePick(source) {
+    const U = window.AppUtils;
+    const picked = source === 'camera'
+      ? await U.pickFromCamera()
+      : await U.pickFromGallery();
+
+    if (!picked) return;
+
+    const compressed = await U.compressImage(picked);
+    this.pendingFile = compressed;
+    this.showPreview(compressed);
+  },
+
+  showPreview(file) {
+    const wrap = document.getElementById('previewWrap');
+    const img = document.getElementById('previewImg');
+    const info = document.getElementById('previewInfo');
+
+    const url = URL.createObjectURL(file);
+    img.src = url;
+    img.onload = () => URL.revokeObjectURL(url);
+    info.textContent = `Ukuran setelah kompresi: ${(file.size / 1024).toFixed(0)} KB`;
+    wrap.classList.remove('hidden');
+  },
+
+  clearPhoto() {
+    this.pendingFile = null;
+    document.getElementById('previewWrap').classList.add('hidden');
+    document.getElementById('previewImg').src = '';
+    document.getElementById('previewInfo').textContent = '';
   },
 
   async load() {
@@ -30,8 +71,6 @@ window.AppLedger = {
     const isDraft = report.status === 'draft';
     document.getElementById('addEntryForm').classList.toggle('hidden', !isDraft);
     document.getElementById('submitReportBtn').classList.toggle('hidden', !isDraft);
-
-    // Default form
     document.getElementById('entryDate').value = report.report_date;
 
     const { data, error } = await window.sb.from('ledger_entries')
@@ -89,11 +128,10 @@ window.AppLedger = {
       return alert('Lengkapi tanggal, deskripsi, qty, harga.');
     }
 
-    const fileInput = document.getElementById('entryReceipt');
     let receiptUrl = null;
 
-    if (fileInput.files.length) {
-      const file = await window.AppUtils.compressImage(fileInput.files[0]);
+    if (this.pendingFile) {
+      const file = this.pendingFile;
       const path = `${window.AppState.currentUser.id}/${Date.now()}_${file.name}`;
       const { error: upErr } = await window.sb.storage.from('receipts').upload(path, file);
       if (upErr) return alert('Upload gagal: ' + upErr.message);
@@ -110,18 +148,16 @@ window.AppLedger = {
     });
     if (error) return alert(error.message);
 
-    // Hitung ulang balance di database
     const { error: rcErr } = await window.sb.rpc('recalc_ledger_balance', { p_report_id: report.id });
     if (rcErr) return alert('Recalc gagal: ' + rcErr.message);
 
-    // Refresh report (opening/closing)
     const { data: fresh } = await window.sb.from('reports').select('*').eq('id', report.id).single();
     window.AppState.activeReport = fresh;
 
-    // Reset form
-    ['entryDesc','entryQty','entryPrice','entryTotal','entryReceipt']
+    ['entryDesc','entryQty','entryPrice','entryTotal']
       .forEach(id => document.getElementById(id).value = '');
     document.getElementById('entryQty').value = '1';
+    this.clearPhoto();
 
     await this.load();
   },
