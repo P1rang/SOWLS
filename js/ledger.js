@@ -138,6 +138,7 @@ window.AppLedger = {
       receiptUrl = window.sb.storage.from('receipts').getPublicUrl(path).data.publicUrl;
     }
 
+    // Insert tanpa .select() agar tidak memicu RETURNING -> SELECT policy
     const { error } = await window.sb.from('ledger_entries').insert({
       report_id: report.id,
       entry_date: date,
@@ -146,7 +147,11 @@ window.AppLedger = {
       qty, unit_price: price,
       receipt_url: receiptUrl
     });
-    if (error) return alert(error.message);
+
+    if (error) {
+      console.error('INSERT ledger error:', error);
+      return alert(`Gagal: ${error.message}\nHint: ${error.hint || '-'}`);
+    }
 
     const { error: rcErr } = await window.sb.rpc('recalc_ledger_balance', { p_report_id: report.id });
     if (rcErr) return alert('Recalc gagal: ' + rcErr.message);
