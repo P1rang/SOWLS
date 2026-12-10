@@ -1,69 +1,61 @@
 window.AppReports = {
   init() {
-    document.getElementById('createReportBtn')
-      .addEventListener('click', () => this.createReport());
-  },
+    document.getElementById('openReportBtn')
+      .addEventListener('click', () => this.openReport());
+    document.getElementById('reportDate')
+      .addEventListener('change', () => this.checkExisting());
 
-  async createReport() {
-    const date = document.getElementById('reportDate').value;
-    if (!date) return alert('Pilih tanggal dulu.');
-
-    const { data, error } = await window.sb.from('reports').insert({
-      user_id: window.AppState.currentUser.id,
-      report_date: date,
-      status: 'draft'
-    }).select().single();
-
-    if (error) return alert(error.message);
-    await this.loadReports();
-    window.AppItems.openModal(data.id);
-  },
-
-  async loadReports() {
-    const { data, error } = await window.sb.from('reports')
-      .select('*, expense_items(*)')
-      .order('created_at', { ascending: false });
-
-    if (error) return alert(error.message);
-
-    const list = document.getElementById('reportList');
-    list.innerHTML = '';
-
-    if (!data.length) {
-      list.innerHTML = '<div class="card muted">Belum ada laporan.</div>';
-      return;
-    }
-
-    const U = window.AppUtils;
-    data.forEach(r => {
-      const card = document.createElement('div');
-      card.className = 'card';
-      const badge = r.status === 'draft'
-        ? '<span class="badge-draft">[draft]</span>'
-        : '<span class="badge-submitted">[submitted]</span>';
-      const total = (r.expense_items || []).reduce((s, i) => s + Number(i.total), 0);
-
-      card.innerHTML = `
-        <strong>${r.report_date}</strong> ${badge}
-        <div class="muted">${r.expense_items?.length || 0} item · ${U.rupiah(total)}</div>
-        <div style="margin-top:8px;">
-          ${r.status === 'draft'
-            ? `<button>Edit</button>`
-            : `<button class="ghost">Lihat</button>`}
-        </div>
-      `;
-      card.querySelector('button')
-        .addEventListener('click', () => window.AppItems.openModal(r.id));
-      list.appendChild(card);
+    // Tab switching
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.getElementById('tabLedger').classList.toggle('hidden', tab !== 'ledger');
+        document.getElementById('tabRecap').classList.toggle('hidden', tab !== 'recap');
+        if (tab === 'recap') window.AppRecap.refresh();
+      });
     });
   },
 
-  async submitReport(reportId) {
-    if (!confirm('Submit? Setelah ini laporan terkunci.')) return;
-    const { error } = await window.sb.from('reports')
-      .update({ status: 'submitted' })
-      .eq('id', reportId);
-    if (error) return alert(error.message);
-    window.AppItems.closeModal();
+  setDefaultDate() {
+    const input = document.getElementById('reportDate');
+    input.value = window.AppUtils.todayISO();
+  },
+
+  async checkExisting() {
+    const date = document.getElementById('reportDate').value;
+    const info = document.getElementById('reportInfo');
+    if (!date) return;
+    const { data } = await window.sb.from('reports')
+      .select('id, status')
+      .eq('report_date', date)
+      .maybeSingle();
+    info.textContent = data
+      ? `Laporan tanggal ini sudah ada (${data.status}).`
+      : 'Belum ada laporan untuk tanggal ini.';
+  },
+
+  async openReport() {
+    const date = document.getElementById('reportDate').value;
+    if (!date) return alert('Pilih tanggal.');
+
+    // Cek dulu apakah sudah ada
+    const { data: existing } = await window.sb.from('reports')
+      .select('*')
+      .eq('report_date', date)
+      .maybeSingle();
+
+    let report = existing;
+    if (!report) {
+      const { data: newId, error } = await window.sb.rpc('create_report_for_date', { p_date: date });
+      if (error) return alert(error.message);
+      const { data } = await window.sb.from('reports').select('*').eq('id', newId).single();
+      report = data;
+    }
+
+    window.AppState.activeReport = report;
+    await window.AppLedger.load();
+    document.getElementById('ledgerCard').classList.remove('hidden');
   }
 };

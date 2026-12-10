@@ -3,82 +3,145 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Laporan Kasir Kafe</title>
+  <title>Buku Besar Kafe</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-  <!-- LOGIN -->
-  <div id="authSection" class="card">
-    <h2>Login</h2>
-    <p class="muted">Kasir: cukup username. Admin: email lengkap.</p>
-    <input id="loginId" placeholder="Username atau Email" autocomplete="username">
-    <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
-    <button id="loginBtn">Masuk</button>
-    <p id="loginMsg" class="muted"></p>
+<!-- LOGIN -->
+<div id="authSection" class="card">
+  <h2>Login</h2>
+  <p class="muted">Kasir/Backoffice: username. Admin: email lengkap.</p>
+  <input id="loginId" placeholder="Username atau Email" autocomplete="username">
+  <input id="loginPass" type="password" placeholder="Password" autocomplete="current-password">
+  <button id="loginBtn">Masuk</button>
+  <p id="loginMsg" class="muted"></p>
+</div>
+
+<!-- APLIKASI -->
+<div id="mainSection" class="hidden">
+  <div class="card">
+    <div class="row" style="align-items:center;">
+      <div>
+        <strong id="whoAmI"></strong><br>
+        <span id="roleLabel" class="muted"></span>
+      </div>
+      <button id="logoutBtn" class="ghost" style="max-width:120px;">Logout</button>
+    </div>
   </div>
 
-  <!-- APLIKASI -->
-  <div id="mainSection" class="hidden">
+  <!-- Panel Admin -->
+  <div id="adminPanel" class="card hidden">
+    <h3>Buat Akun Baru</h3>
+    <input id="newUsername" placeholder="Username (tanpa @)">
+    <input id="newPassword" type="password" placeholder="Password">
+    <select id="newRole">
+      <option value="kasir">Kasir</option>
+      <option value="backoffice">Backoffice</option>
+    </select>
+    <button id="createUserBtn">Buat Akun</button>
+    <p id="createMsg" class="muted"></p>
+  </div>
+
+  <!-- Navigasi -->
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" data-tab="ledger">Buku Harian</button>
+      <button class="tab" data-tab="recap">Rekap Periode</button>
+    </div>
+  </div>
+
+  <!-- Tab: Buku Harian -->
+  <div id="tabLedger">
     <div class="card">
+      <h3>Buku Harian</h3>
+      <label class="muted">Tanggal</label>
+      <input id="reportDate" type="date">
+      <button id="openReportBtn">Buka / Buat Laporan</button>
+      <p id="reportInfo" class="muted"></p>
+    </div>
+
+    <div id="ledgerCard" class="card hidden">
       <div class="row" style="align-items:center;">
         <div>
-          <strong id="whoAmI"></strong><br>
-          <span id="roleLabel" class="muted"></span>
+          <strong id="ledgerDate"></strong><br>
+          <span id="ledgerStatus" class="muted"></span>
         </div>
-        <button id="logoutBtn" class="ghost" style="max-width:120px;">Logout</button>
+        <button id="submitReportBtn" class="success" style="max-width:140px;">Submit</button>
+      </div>
+      <div class="row" style="margin-top:8px;">
+        <div class="muted">Saldo Awal: <strong id="openingBal"></strong></div>
+        <div class="muted">Saldo Akhir: <strong id="closingBal"></strong></div>
+      </div>
+
+      <div class="table-wrap">
+        <table id="ledgerTable">
+          <thead>
+            <tr>
+              <th>Tgl</th>
+              <th>Deskripsi</th>
+              <th>Jenis</th>
+              <th>Qty</th>
+              <th>Harga</th>
+              <th>Subtotal</th>
+              <th>Saldo</th>
+              <th>Nota</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div id="addEntryForm" class="hidden" style="margin-top:12px;">
+        <h4>Tambah Baris</h4>
+        <div class="row">
+          <input id="entryDate" type="date">
+          <select id="entryType">
+            <option value="keluar">Keluar</option>
+            <option value="masuk">Masuk</option>
+          </select>
+        </div>
+        <input id="entryDesc" placeholder="Deskripsi (contoh: beli kopi)">
+        <div class="row">
+          <input id="entryQty" type="number" placeholder="Qty" value="1">
+          <input id="entryPrice" type="number" placeholder="Harga Satuan">
+        </div>
+        <input id="entryTotal" placeholder="Subtotal (otomatis)" readonly>
+        <input id="entryReceipt" type="file" accept="image/*" capture="environment">
+        <button id="addEntryBtn">Tambah Baris</button>
       </div>
     </div>
+  </div>
 
-    <!-- Panel Admin (users.js) -->
-    <div id="adminPanel" class="card hidden">
-      <h3>Buat Akun Kasir</h3>
-      <input id="newUsername" placeholder="Username (tanpa @, contoh: kasir02)">
-      <input id="newPassword" type="password" placeholder="Password">
-      <button id="createKasirBtn">Buat Kasir</button>
-      <p id="createMsg" class="muted"></p>
-    </div>
-
-    <!-- Buat Laporan (reports.js) -->
+  <!-- Tab: Rekap -->
+  <div id="tabRecap" class="hidden">
     <div class="card">
-      <h3>Laporan Pengeluaran Baru</h3>
-      <input id="reportDate" type="date">
-      <button id="createReportBtn">Buat Draf Laporan</button>
-    </div>
-
-    <div id="reportList"></div>
-  </div>
-
-  <!-- MODAL EDIT (items.js) -->
-  <div id="editModal" class="modal-bg hidden">
-    <div class="modal">
-      <h3>Detail Laporan</h3>
-      <div id="editItems"></div>
-      <hr>
-      <h4>Tambah Item</h4>
-      <input id="itemName" placeholder="Nama Barang">
+      <h3>Rekap Periode</h3>
       <div class="row">
-        <input id="itemQty" type="number" placeholder="Jumlah">
-        <input id="itemPrice" type="number" placeholder="Harga Satuan">
+        <button class="ghost period-btn" data-period="today">Today</button>
+        <button class="ghost period-btn" data-period="wtd">WTD</button>
+        <button class="ghost period-btn" data-period="mtd">MTD</button>
+        <button class="ghost period-btn" data-period="ytd">YTD</button>
       </div>
-      <input id="itemTotal" placeholder="Total (otomatis)" readonly>
-      <input id="itemReceipt" type="file" accept="image/*" capture="environment">
-      <button id="addItemBtn">Tambah Item + Upload Nota</button>
-      <div class="row">
-        <button id="closeModalBtn" class="ghost">Tutup</button>
-        <button id="submitReportBtn" class="success">Submit (Kunci)</button>
+      <div class="row" style="margin-top:8px;">
+        <input id="recapFrom" type="date">
+        <input id="recapTo" type="date">
       </div>
+      <button id="recapCustomBtn">Terapkan Rentang</button>
+      <div id="recapResult" style="margin-top:12px;"></div>
     </div>
   </div>
+</div>
 
-  <!-- Scripts: urutan penting -->
-  <script src="js/config.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/auth.js"></script>
-  <script src="js/users.js"></script>
-  <script src="js/items.js"></script>
-  <script src="js/reports.js"></script>
-  <script src="js/app.js"></script>
+<script src="js/config.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/users.js"></script>
+<script src="js/ledger.js"></script>
+<script src="js/reports.js"></script>
+<script src="js/recap.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

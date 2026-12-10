@@ -1,13 +1,19 @@
 window.AppAuth = {
   init() {
-    // Cek sesi saat halaman dimuat
     window.sb.auth.getSession().then(({ data: { session } }) => {
       if (session) this.applySession(session.user);
     });
 
-    // Event listener tombol
     document.getElementById('loginBtn').addEventListener('click', () => this.login());
     document.getElementById('logoutBtn').addEventListener('click', () => this.logout());
+  },
+
+  roles() {
+    return window.AppState.currentUser?.app_metadata?.roles || [];
+  },
+
+  hasRole(...rs) {
+    return rs.some(r => this.roles().includes(r));
   },
 
   applySession(user) {
@@ -17,33 +23,27 @@ window.AppAuth = {
     document.getElementById('whoAmI').textContent =
       user.user_metadata?.username || user.email;
     document.getElementById('roleLabel').textContent =
-      this.isAdmin() ? 'Admin' : 'Kasir';
+      this.roles().join(', ') || '-';
 
-    if (this.isAdmin()) {
+    if (this.hasRole('admin')) {
       document.getElementById('adminPanel').classList.remove('hidden');
       window.AppUsers.init();
     }
-    window.AppReports.init();
-    window.AppItems.init();
-    window.AppReports.loadReports();
-  },
 
-  isAdmin() {
-    return window.AppState.currentUser?.app_metadata?.roles?.includes('admin') || false;
+    window.AppLedger.init();
+    window.AppReports.init();
+    window.AppRecap.init();
+    window.AppReports.setDefaultDate();
   },
 
   async login() {
     const raw = document.getElementById('loginId').value.trim();
     const email = raw.includes('@') ? raw : `${raw}@kafe.internal`;
     const { error } = await window.sb.auth.signInWithPassword({
-      email,
-      password: document.getElementById('loginPass').value
+      email, password: document.getElementById('loginPass').value
     });
-    if (error) {
-      document.getElementById('loginMsg').textContent = error.message;
-    } else {
-      location.reload();
-    }
+    if (error) document.getElementById('loginMsg').textContent = error.message;
+    else location.reload();
   },
 
   async logout() {

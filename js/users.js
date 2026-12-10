@@ -1,12 +1,13 @@
 window.AppUsers = {
   init() {
-    document.getElementById('createKasirBtn')
-      .addEventListener('click', () => this.createKasir());
+    document.getElementById('createUserBtn')
+      .addEventListener('click', () => this.createUser());
   },
 
-  async createKasir() {
+  async createUser() {
     const username = document.getElementById('newUsername').value.trim();
     const password = document.getElementById('newPassword').value;
+    const role = document.getElementById('newRole').value;
     const msg = document.getElementById('createMsg');
 
     if (!username || !password) {
@@ -14,16 +15,16 @@ window.AppUsers = {
       return;
     }
 
-    // Panggil fungsi SQL create_kasir via RPC
-    const { error } = await window.sb.rpc('create_kasir', {
+    const { error } = await window.sb.rpc('create_user_account', {
       p_username: username,
-      p_password: password
+      p_password: password,
+      p_role: role
     });
 
     if (error) {
       msg.textContent = 'Gagal: ' + error.message;
     } else {
-      msg.textContent = `Berhasil! Kasir "${username}" bisa login.`;
+      msg.textContent = `Akun "${username}" (${role}) berhasil dibuat.`;
       document.getElementById('newUsername').value = '';
       document.getElementById('newPassword').value = '';
     }
