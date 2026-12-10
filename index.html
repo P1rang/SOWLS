@@ -81,12 +81,14 @@
             <tr>
               <th>Tgl</th>
               <th>Deskripsi</th>
+              <th>Bagian</th>
               <th>Jenis</th>
               <th>Qty</th>
               <th>Harga</th>
               <th>Subtotal</th>
               <th>Saldo</th>
               <th>Nota</th>
+              <th>Oleh</th>
               <th></th>
             </tr>
           </thead>
@@ -98,6 +100,11 @@
         <h4>Tambah Baris</h4>
         <div class="row">
           <input id="entryDate" type="date">
+          <select id="entrySection">
+            <option value="umum">Umum</option>
+            <option value="bar">Bar</option>
+            <option value="dapur">Dapur</option>
+          </select>
           <select id="entryType">
             <option value="keluar">Keluar</option>
             <option value="masuk">Masuk</option>
