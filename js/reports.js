@@ -5,7 +5,6 @@ window.AppReports = {
     document.getElementById('reportDate')
       .addEventListener('change', () => this.checkExisting());
 
-    // Tab switching
     document.querySelectorAll('.tab').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
@@ -32,27 +31,25 @@ window.AppReports = {
       .eq('report_date', date)
       .maybeSingle();
     info.textContent = data
-      ? `Laporan tanggal ini sudah ada (${data.status}).`
-      : 'Belum ada laporan untuk tanggal ini.';
+      ? `Laporan tanggal ini sudah ada (${data.status}). Klik "Buka" untuk melanjutkan.`
+      : 'Belum ada laporan untuk tanggal ini. Klik "Buka" untuk membuat.';
   },
 
   async openReport() {
     const date = document.getElementById('reportDate').value;
     if (!date) return alert('Pilih tanggal.');
 
-    // Cek dulu apakah sudah ada
-    const { data: existing } = await window.sb.from('reports')
-      .select('*')
-      .eq('report_date', date)
-      .maybeSingle();
-
-    let report = existing;
-    if (!report) {
-      const { data: newId, error } = await window.sb.rpc('create_report_for_date', { p_date: date });
-      if (error) return alert(error.message);
-      const { data } = await window.sb.from('reports').select('*').eq('id', newId).single();
-      report = data;
+    // Selalu panggil RPC — idempoten: buat baru atau kembalikan yang lama
+    const { data: reportId, error } = await window.sb
+      .rpc('create_report_for_date', { p_date: date });
+    if (error) {
+      console.error('create_report_for_date error:', error);
+      return alert(`Gagal membuka laporan: ${error.message}`);
     }
+
+    const { data: report, error: fetchErr } = await window.sb
+      .from('reports').select('*').eq('id', reportId).single();
+    if (fetchErr) return alert(fetchErr.message);
 
     window.AppState.activeReport = report;
     await window.AppLedger.load();
