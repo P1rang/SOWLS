@@ -109,7 +109,18 @@
           <input id="entryPrice" type="number" placeholder="Harga Satuan">
         </div>
         <input id="entryTotal" placeholder="Subtotal (otomatis)" readonly>
-        <input id="entryReceipt" type="file" accept="image/*" capture="environment">
+
+        <!-- Bukti transaksi -->
+        <div class="row" style="margin-top:8px;">
+          <button type="button" id="btnCamera" class="ghost">📷 Kamera</button>
+          <button type="button" id="btnGallery" class="ghost">🖼️ Galeri</button>
+        </div>
+        <div id="previewWrap" class="hidden" style="margin-top:8px;">
+          <img id="previewImg" style="max-width:100%;border-radius:6px;border:1px solid #ddd;">
+          <div class="muted" id="previewInfo"></div>
+          <button type="button" id="btnClearPhoto" class="danger" style="max-width:140px;">Hapus Foto</button>
+        </div>
+
         <button id="addEntryBtn">Tambah Baris</button>
       </div>
     </div>
