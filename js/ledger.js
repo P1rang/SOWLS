@@ -90,23 +90,27 @@ window.AppLedger = {
     const U = window.AppUtils;
 
     if (!entries.length) {
-      tbody.innerHTML = '<tr><td colspan="9" class="muted">Belum ada baris.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="11" class="muted">Belum ada baris.</td></tr>';
       return;
     }
 
     entries.forEach(e => {
       const tr = document.createElement('tr');
       tr.className = e.entry_type;
+      const isOwner = e.created_by === window.AppState.currentUser.id;
+      const canEdit = isDraft && (isOwner || window.AppAuth.hasRole('admin','backoffice'));
       tr.innerHTML = `
         <td>${e.entry_date}</td>
         <td>${e.description}</td>
+        <td>${e.section}</td>
         <td>${e.entry_type === 'masuk' ? 'Masuk' : 'Keluar'}</td>
         <td>${e.qty}</td>
         <td>${U.rupiah(e.unit_price)}</td>
         <td class="subtotal">${U.rupiah(e.subtotal)}</td>
         <td>${U.rupiah(e.balance)}</td>
         <td>${e.receipt_url ? `<a href="${e.receipt_url}" target="_blank">📎</a>` : '-'}</td>
-        <td>${isDraft ? `<button class="danger" data-id="${e.id}" style="padding:4px 8px;font-size:12px;">Hapus</button>` : ''}</td>
+        <td class="muted">${e.created_by ? e.created_by.slice(0,8) : '-'}</td>
+        <td>${canEdit ? `<button class="danger" data-id="${e.id}" style="padding:4px 8px;font-size:12px;">Hapus</button>` : ''}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -121,6 +125,7 @@ window.AppLedger = {
     const desc = document.getElementById('entryDesc').value.trim();
     const date = document.getElementById('entryDate').value;
     const type = document.getElementById('entryType').value;
+    const section = document.getElementById('entrySection').value;
     const qty = parseFloat(document.getElementById('entryQty').value);
     const price = parseFloat(document.getElementById('entryPrice').value);
 
@@ -138,13 +143,15 @@ window.AppLedger = {
       receiptUrl = window.sb.storage.from('receipts').getPublicUrl(path).data.publicUrl;
     }
 
-    // Insert tanpa .select() agar tidak memicu RETURNING -> SELECT policy
+    // created_by TIDAK dikirim — database mengisinya dengan auth.uid()
     const { error } = await window.sb.from('ledger_entries').insert({
       report_id: report.id,
       entry_date: date,
       entry_type: type,
+      section: section,
       description: desc,
-      qty, unit_price: price,
+      qty,
+      unit_price: price,
       receipt_url: receiptUrl
     });
 
