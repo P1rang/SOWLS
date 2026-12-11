@@ -140,9 +140,9 @@ window.AppLedger = {
     const report = window.AppState.activeReport;
     if (!report) return;
 
-    document.getElementById('ledgerDate').textContent = report.report_date;
+    document.getElementById('ledgerDate').textContent =
+      window.AppUtils.formatTanggal(report.report_date);
 
-    // Status berbasis umur laporan (2 hari), bukan report.status
     const reportDate = new Date(report.report_date + 'T00:00:00');
     const j = window.AppUtils.nowJakarta();
     const today = new Date(Number(j.year), Number(j.month) - 1, Number(j.day));
@@ -194,7 +194,7 @@ window.AppLedger = {
         : '';
 
       tr.innerHTML = `
-        <td>${e.entry_date}</td>
+        <td>${U.formatTanggal(e.entry_date)}</td>
         <td>${e.description}</td>
         <td>${e.section}</td>
         <td>${e.entry_type === 'masuk' ? 'Masuk' : 'Keluar'}</td>
@@ -226,6 +226,8 @@ window.AppLedger = {
 
     this.editingEntryId = entryId;
     document.getElementById('editEntryDate').value = entry.entry_date;
+    document.getElementById('editEntryDate').title =
+      window.AppUtils.formatTanggal(entry.entry_date);
     document.getElementById('editEntrySection').value = entry.section;
     document.getElementById('editEntryType').value = entry.entry_type;
     document.getElementById('editEntryDesc').value = entry.description;

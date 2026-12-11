@@ -95,7 +95,7 @@ window.AppLaporan = {
         </div>
       </div>
       <div class="card">
-        <div class="muted">${data.length} baris · ${from} s/d ${to}</div>
+        <div class="muted">${data.length} baris · ${U.formatTanggal(from)} s/d ${U.formatTanggal(to)}</div>
       </div>
       <div class="table-wrap card">
         <table>
@@ -114,7 +114,7 @@ window.AppLaporan = {
           <tbody>
             ${data.length ? data.map(e => `
               <tr class="${e.entry_type}">
-                <td>${e.entry_date}</td>
+                <td>${U.formatTanggal(e.entry_date)}</td>
                 <td>${e.description}</td>
                 <td>${e.section}</td>
                 <td>${e.entry_type === 'masuk' ? 'Masuk' : 'Keluar'}</td>

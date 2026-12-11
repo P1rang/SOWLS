@@ -3,8 +3,6 @@ window.AppUtils = {
     return 'Rp ' + Number(n).toLocaleString('id-ID');
   },
 
-  // Mengembalikan objek { year, month, day, hour, minute, second }
-  // berdasarkan zona Asia/Jakarta, terlepas dari zona perangkat.
   nowJakarta() {
     const fmt = new Intl.DateTimeFormat('en-CA', {
       timeZone: 'Asia/Jakarta',
@@ -29,14 +27,20 @@ window.AppUtils = {
     return `${j.year}-${j.month}-${j.day}`;
   },
 
+  // Format YYYY-MM-DD menjadi dd-mmm-yyyy, mis. 11-Dec-2026
+  formatTanggal(iso) {
+    if (!iso) return '-';
+    const s = String(iso).slice(0, 10);
+    const [y, m, d] = s.split('-');
+    if (!y || !m || !d) return iso;
+    const bulan = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+    const idx = Number(m) - 1;
+    return `${d}-${bulan[idx] || m}-${y}`;
+  },
+
   show(el) { el.classList.remove('hidden'); },
   hide(el) { el.classList.add('hidden'); },
 
-  /**
-   * Kompresi gambar untuk nota.
-   * Lebar maks 1000px, kualitas JPEG 0.55, sharpening ringan.
-   * Target: 50–120 KB untuk dokumentasi.
-   */
   async compressImage(file, maxWidth = 1000, quality = 0.55) {
     return new Promise((resolve) => {
       const reader = new FileReader();

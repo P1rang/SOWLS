@@ -19,9 +19,11 @@ window.AppReports = {
       .select('id, status')
       .eq('report_date', date)
       .maybeSingle();
+
+    const tgl = window.AppUtils.formatTanggal(date);
     info.textContent = data
-      ? `Laporan tanggal ini sudah ada (${data.status}). Klik "Buka" untuk melanjutkan.`
-      : 'Belum ada laporan untuk tanggal ini. Klik "Buka" untuk membuat.';
+      ? `Laporan ${tgl} sudah ada (${data.status}). Klik "Buka" untuk melanjutkan.`
+      : `Belum ada laporan untuk ${tgl}. Klik "Buka" untuk membuat.`;
   },
 
   async openReport() {

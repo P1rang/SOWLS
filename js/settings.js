@@ -65,7 +65,7 @@ window.AppSettings = {
                   <td>${u.username}</td>
                   <td class="muted">${u.email}</td>
                   <td>${roles}${u.is_superadmin ? ' <span class="section-tag">superadmin</span>' : ''}</td>
-                  <td class="muted">${(u.created_at || '').slice(0,10)}</td>
+                  <td class="muted">${window.AppUtils.formatTanggal(u.created_at)}</td>
                   <td>
                     ${u.is_superadmin
                       ? '<span class="muted">terkunci</span>'
