@@ -83,7 +83,6 @@ window.AppLedger = {
     document.getElementById('openingBal').textContent = window.AppUtils.rupiah(report.opening_balance);
     document.getElementById('closingBal').textContent = window.AppUtils.rupiah(report.closing_balance);
 
-    // Form tambah baris selalu terbuka; tombol Submit/Buka Kunci disembunyikan
     document.getElementById('addEntryForm').classList.remove('hidden');
     document.getElementById('entryDate').value = report.report_date;
     document.getElementById('submitReportBtn').classList.add('hidden');
@@ -106,14 +105,8 @@ window.AppLedger = {
     const U = window.AppUtils;
     const isAdmin = window.AppAuth.hasRole('admin');
 
-    // Hitung apakah laporan sudah terkunci (lebih dari 2 hari)
-    const reportDate = new Date(window.AppState.activeReport.report_date);
-    const twoDaysAgo = new Date();
-    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
-    const isLocked = reportDate < twoDaysAgo;
-
     if (!entries.length) {
-      tbody.innerHTML = '<tr><td colspan="11" class="muted">Belum ada baris.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="12" class="muted">Belum ada baris.</td></tr>';
       return;
     }
 
@@ -121,8 +114,11 @@ window.AppLedger = {
       const tr = document.createElement('tr');
       tr.className = e.entry_type;
 
-      const canEdit = isAdmin || !isLocked;
-      const canDelete = isAdmin || !isLocked;
+      // Tombol hanya muncul untuk admin
+      const actions = isAdmin
+        ? `<button class="ghost" data-edit="${e.id}" style="padding:4px 8px;font-size:12px;">Edit</button>
+           <button class="danger" data-del="${e.id}" style="padding:4px 8px;font-size:12px;">Hapus</button>`
+        : '';
 
       tr.innerHTML = `
         <td>${e.entry_date}</td>
@@ -130,15 +126,13 @@ window.AppLedger = {
         <td>${e.section}</td>
         <td>${e.entry_type === 'masuk' ? 'Masuk' : 'Keluar'}</td>
         <td>${e.qty}</td>
+        <td>${e.unit || 'pcs'}</td>
         <td>${U.rupiah(e.unit_price)}</td>
         <td class="subtotal">${U.rupiah(e.subtotal)}</td>
         <td>${U.rupiah(e.balance)}</td>
         <td>${e.receipt_url ? `<a href="${e.receipt_url}" target="_blank">📎</a>` : '-'}</td>
         <td class="muted">${e.created_by ? e.created_by.slice(0,8) : '-'}</td>
-        <td>
-          ${canEdit ? `<button class="ghost" data-edit="${e.id}" style="padding:4px 8px;font-size:12px;">Edit</button>` : ''}
-          ${canDelete ? `<button class="danger" data-del="${e.id}" style="padding:4px 8px;font-size:12px;">Hapus</button>` : ''}
-        </td>
+        <td>${actions}</td>
       `;
       tbody.appendChild(tr);
     });
@@ -152,6 +146,8 @@ window.AppLedger = {
   },
 
   openEditEntry(entryId) {
+    if (!window.AppAuth.hasRole('admin')) return;
+
     const entry = (window.AppState.entries || []).find(e => e.id === entryId);
     if (!entry) return alert('Entry tidak ditemukan.');
 
@@ -161,6 +157,7 @@ window.AppLedger = {
     document.getElementById('editEntryType').value = entry.entry_type;
     document.getElementById('editEntryDesc').value = entry.description;
     document.getElementById('editEntryQty').value = entry.qty;
+    document.getElementById('editEntryUnit').value = entry.unit || 'pcs';
     document.getElementById('editEntryPrice').value = entry.unit_price;
     document.getElementById('editEntryTotal').value = entry.subtotal;
 
@@ -173,6 +170,7 @@ window.AppLedger = {
   },
 
   async saveEditEntry() {
+    if (!window.AppAuth.hasRole('admin')) return alert('Hanya admin.');
     const id = this.editingEntryId;
     if (!id) return;
 
@@ -181,6 +179,7 @@ window.AppLedger = {
     const type = document.getElementById('editEntryType').value;
     const desc = document.getElementById('editEntryDesc').value.trim();
     const qty = parseFloat(document.getElementById('editEntryQty').value);
+    const unit = document.getElementById('editEntryUnit').value;
     const price = parseFloat(document.getElementById('editEntryPrice').value);
 
     if (!date || !desc || !qty || !price) {
@@ -196,6 +195,7 @@ window.AppLedger = {
         entry_type: type,
         description: desc,
         qty,
+        unit,
         unit_price: price
       })
       .eq('id', id);
@@ -222,6 +222,7 @@ window.AppLedger = {
     const type = document.getElementById('entryType').value;
     const section = document.getElementById('entrySection').value;
     const qty = parseFloat(document.getElementById('entryQty').value);
+    const unit = document.getElementById('entryUnit').value;
     const price = parseFloat(document.getElementById('entryPrice').value);
 
     if (!desc || !date || !qty || !price) {
@@ -246,6 +247,7 @@ window.AppLedger = {
       section: section,
       description: desc,
       qty,
+      unit,
       unit_price: price,
       receipt_url: receiptUrl,
       item_id: itemId
@@ -265,6 +267,7 @@ window.AppLedger = {
     ['entryDesc','entryQty','entryPrice','entryTotal']
       .forEach(id => document.getElementById(id).value = '');
     document.getElementById('entryQty').value = '1';
+    document.getElementById('entryUnit').value = 'pcs';
     this.clearPhoto();
     window.AppItems.reset();
 
@@ -272,6 +275,7 @@ window.AppLedger = {
   },
 
   async deleteEntry(id) {
+    if (!window.AppAuth.hasRole('admin')) return alert('Hanya admin yang boleh menghapus.');
     if (!confirm('Hapus baris ini?')) return;
     const report = window.AppState.activeReport;
     const { error } = await window.sb.from('ledger_entries').delete().eq('id', id);
