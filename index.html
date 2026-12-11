@@ -46,8 +46,24 @@
       <h3>Buku Harian</h3>
       <label class="muted">Tanggal</label>
       <input id="reportDate" type="date">
-      <button id="openReportBtn">Buka / Buat Laporan</button>
+      <div class="row">
+        <button id="openReportBtn">Buka / Buat Laporan</button>
+        <button id="showModalFormBtn" class="success">+ Tambah Modal</button>
+      </div>
       <p id="reportInfo" class="muted"></p>
+
+      <div id="modalForm" class="hidden" style="margin-top:12px;border-top:1px solid #eee;padding-top:12px;">
+        <h4>Tambah Modal Masuk</h4>
+        <div class="row">
+          <input id="modalDate" type="date">
+          <input id="modalAmount" type="number" placeholder="Nilai Rupiah">
+        </div>
+        <input id="modalDesc" placeholder="Keterangan (opsional, default: Modal)" value="Modal">
+        <div class="row">
+          <button id="modalCancelBtn" class="ghost">Batal</button>
+          <button id="modalSaveBtn" class="success">Simpan Modal</button>
+        </div>
+      </div>
     </div>
 
     <div id="ledgerCard" class="card hidden">
@@ -56,7 +72,7 @@
           <strong id="ledgerDate"></strong><br>
           <span id="ledgerStatus" class="muted"></span>
         </div>
-        <button id="submitReportBtn" class="success" style="max-width:140px;">Submit</button>
+        <button id="submitReportBtn" class="success hidden" style="max-width:140px;">Submit</button>
         <button id="unlockReportBtn" class="danger hidden" style="max-width:160px;">Buka Kunci</button>
       </div>
       <div class="row" style="margin-top:8px;">
@@ -116,6 +132,7 @@
             <option value="liter">liter</option>
             <option value="pack">pack</option>
             <option value="box">box</option>
+            <option value="Rp">Rp</option>
           </select>
           <input id="entryPrice" type="number" placeholder="Harga Satuan">
         </div>
@@ -259,6 +276,7 @@
         <option value="liter">liter</option>
         <option value="pack">pack</option>
         <option value="box">box</option>
+        <option value="Rp">Rp</option>
       </select>
       <input id="editEntryPrice" type="number" placeholder="Harga Satuan">
     </div>
