@@ -24,7 +24,15 @@ window.AppLedger = {
     document.getElementById('btnClearPhoto')
       .addEventListener('click', () => this.clearPhoto());
 
-    // Modal edit
+    // Form tambah modal
+    document.getElementById('showModalFormBtn')
+      .addEventListener('click', () => this.openModalForm());
+    document.getElementById('modalCancelBtn')
+      .addEventListener('click', () => this.closeModalForm());
+    document.getElementById('modalSaveBtn')
+      .addEventListener('click', () => this.addModal());
+
+    // Modal edit entry
     const editQty = document.getElementById('editEntryQty');
     const editPrice = document.getElementById('editEntryPrice');
     const editTotal = document.getElementById('editEntryTotal');
@@ -39,6 +47,59 @@ window.AppLedger = {
       .addEventListener('click', () => this.closeEditModal());
     document.getElementById('editEntrySaveBtn')
       .addEventListener('click', () => this.saveEditEntry());
+  },
+
+  openModalForm() {
+    const report = window.AppState.activeReport;
+    if (!report) return alert('Buka laporan dulu sebelum menambah modal.');
+
+    document.getElementById('modalDate').value = report.report_date;
+    document.getElementById('modalAmount').value = '';
+    document.getElementById('modalDesc').value = 'Modal';
+    document.getElementById('modalForm').classList.remove('hidden');
+  },
+
+  closeModalForm() {
+    document.getElementById('modalForm').classList.add('hidden');
+  },
+
+  async addModal() {
+    const report = window.AppState.activeReport;
+    if (!report) return alert('Buka laporan dulu.');
+
+    const date = document.getElementById('modalDate').value;
+    const amount = parseFloat(document.getElementById('modalAmount').value);
+    const desc = document.getElementById('modalDesc').value.trim() || 'Modal';
+
+    if (!date || !amount || amount <= 0) {
+      return alert('Isi tanggal dan nilai rupiah (lebih dari 0).');
+    }
+
+    const { error } = await window.sb.from('ledger_entries').insert({
+      report_id: report.id,
+      entry_date: date,
+      entry_type: 'masuk',
+      section: 'umum',
+      description: desc,
+      qty: 1,
+      unit: 'Rp',
+      unit_price: amount,
+      item_id: null
+    });
+
+    if (error) {
+      console.error('INSERT modal error:', error);
+      return alert(`Gagal simpan modal: ${error.message}\nHint: ${error.hint || '-'}`);
+    }
+
+    const { error: rcErr } = await window.sb.rpc('recalc_ledger_balance', { p_report_id: report.id });
+    if (rcErr) return alert('Recalc gagal: ' + rcErr.message);
+
+    const { data: fresh } = await window.sb.from('reports').select('*').eq('id', report.id).single();
+    window.AppState.activeReport = fresh;
+
+    this.closeModalForm();
+    await this.load();
   },
 
   async handlePick(source) {
@@ -114,7 +175,6 @@ window.AppLedger = {
       const tr = document.createElement('tr');
       tr.className = e.entry_type;
 
-      // Tombol hanya muncul untuk admin
       const actions = isAdmin
         ? `<button class="ghost" data-edit="${e.id}" style="padding:4px 8px;font-size:12px;">Edit</button>
            <button class="danger" data-del="${e.id}" style="padding:4px 8px;font-size:12px;">Hapus</button>`
