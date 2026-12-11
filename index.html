@@ -73,6 +73,7 @@
               <th>Bagian</th>
               <th>Jenis</th>
               <th>Qty</th>
+              <th>Satuan</th>
               <th>Harga</th>
               <th>Subtotal</th>
               <th>Saldo</th>
@@ -109,6 +110,13 @@
 
         <div class="row">
           <input id="entryQty" type="number" placeholder="Qty" value="1">
+          <select id="entryUnit">
+            <option value="pcs">pcs</option>
+            <option value="kg">kg</option>
+            <option value="liter">liter</option>
+            <option value="pack">pack</option>
+            <option value="box">box</option>
+          </select>
           <input id="entryPrice" type="number" placeholder="Harga Satuan">
         </div>
         <input id="entryTotal" placeholder="Subtotal (otomatis)" readonly>
@@ -245,6 +253,13 @@
     <input id="editEntryDesc" placeholder="Deskripsi">
     <div class="row">
       <input id="editEntryQty" type="number" placeholder="Qty">
+      <select id="editEntryUnit">
+        <option value="pcs">pcs</option>
+        <option value="kg">kg</option>
+        <option value="liter">liter</option>
+        <option value="pack">pack</option>
+        <option value="box">box</option>
+      </select>
       <input id="editEntryPrice" type="number" placeholder="Harga Satuan">
     </div>
     <input id="editEntryTotal" placeholder="Subtotal (otomatis)" readonly>
