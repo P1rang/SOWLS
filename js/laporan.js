@@ -19,10 +19,13 @@ window.AppLaporan = {
   },
 
   applyPeriod(period) {
-    const now = new Date();
+    const j = window.AppUtils.nowJakarta();
+    const now = new Date(Number(j.year), Number(j.month) - 1, Number(j.day));
     const pad = n => String(n).padStart(2, '0');
     const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-    let from, to = iso(now);
+
+    let from;
+    const to = `${j.year}-${j.month}-${j.day}`;
 
     if (period === 'today') {
       from = to;
@@ -103,6 +106,7 @@ window.AppLaporan = {
               <th>Bagian</th>
               <th>Jenis</th>
               <th>Qty</th>
+              <th>Satuan</th>
               <th>Harga</th>
               <th>Subtotal</th>
             </tr>
@@ -115,10 +119,11 @@ window.AppLaporan = {
                 <td>${e.section}</td>
                 <td>${e.entry_type === 'masuk' ? 'Masuk' : 'Keluar'}</td>
                 <td>${e.qty}</td>
+                <td>${e.unit || 'pcs'}</td>
                 <td>${U.rupiah(e.unit_price)}</td>
                 <td class="subtotal">${U.rupiah(e.subtotal)}</td>
               </tr>
-            `).join('') : '<tr><td colspan="7" class="muted">Tidak ada data.</td></tr>'}
+            `).join('') : '<tr><td colspan="8" class="muted">Tidak ada data.</td></tr>'}
           </tbody>
         </table>
       </div>

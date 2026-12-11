@@ -2,10 +2,33 @@ window.AppUtils = {
   rupiah(n) {
     return 'Rp ' + Number(n).toLocaleString('id-ID');
   },
-  todayISO() {
-    const d = new Date();
-    return d.toISOString().slice(0, 10);
+
+  // Mengembalikan objek { year, month, day, hour, minute, second }
+  // berdasarkan zona Asia/Jakarta, terlepas dari zona perangkat.
+  nowJakarta() {
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false
+    });
+    const parts = fmt.formatToParts(new Date());
+    const get = (t) => parts.find(p => p.type === t)?.value;
+    return {
+      year: get('year'),
+      month: get('month'),
+      day: get('day'),
+      hour: get('hour'),
+      minute: get('minute'),
+      second: get('second')
+    };
   },
+
+  todayISO() {
+    const j = this.nowJakarta();
+    return `${j.year}-${j.month}-${j.day}`;
+  },
+
   show(el) { el.classList.remove('hidden'); },
   hide(el) { el.classList.add('hidden'); },
 
@@ -107,7 +130,7 @@ window.AppUtils = {
       i.src = dataUrl;
     });
 
-    const pageW = 148; // A5 width in mm
+    const pageW = 148;
     const pageH = Math.round((img.height / img.width) * pageW);
 
     const pdf = new jsPDF({

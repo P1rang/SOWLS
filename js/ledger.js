@@ -141,8 +141,19 @@ window.AppLedger = {
     if (!report) return;
 
     document.getElementById('ledgerDate').textContent = report.report_date;
-    document.getElementById('ledgerStatus').textContent =
-      report.status === 'draft' ? 'Draft — bisa diedit' : 'Submitted — terkunci';
+
+    // Status berbasis umur laporan (2 hari), bukan report.status
+    const reportDate = new Date(report.report_date + 'T00:00:00');
+    const j = window.AppUtils.nowJakarta();
+    const today = new Date(Number(j.year), Number(j.month) - 1, Number(j.day));
+    const twoDaysAgo = new Date(today);
+    twoDaysAgo.setDate(today.getDate() - 2);
+    const isLocked = reportDate < twoDaysAgo;
+
+    document.getElementById('ledgerStatus').textContent = isLocked
+      ? 'Terkunci (lebih dari 2 hari)'
+      : 'Terbuka — bisa diedit';
+
     document.getElementById('openingBal').textContent = window.AppUtils.rupiah(report.opening_balance);
     document.getElementById('closingBal').textContent = window.AppUtils.rupiah(report.closing_balance);
 
