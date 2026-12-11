@@ -17,10 +17,7 @@ window.AppAuth = {
         const map = { kas: 'tabKas', inventory: 'tabInventory', laporan: 'tabLaporan', setting: 'tabSetting' };
         document.getElementById(map[tab]).classList.remove('hidden');
         if (tab === 'laporan') window.AppLaporan.refresh();
-        if (tab === 'setting') {
-          window.AppSettings.loadSaldoAwal();
-          window.AppSettings.loadUsers();
-        }
+        if (tab === 'setting') window.AppSettings.onOpen();
       });
     });
   },

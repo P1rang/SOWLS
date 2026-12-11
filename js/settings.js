@@ -24,6 +24,28 @@ window.AppSettings = {
       ?.addEventListener('change', () => window.AppItems.loadList());
   },
 
+  onOpen() {
+    const isAdmin = window.AppAuth.hasRole('admin');
+
+    // Sembunyikan tombol sub-tab SALDO AWAL untuk non-admin
+    const saldoTabBtn = document.querySelector('#tabSetting .tab[data-subtab="saldo"]');
+    if (saldoTabBtn) saldoTabBtn.classList.toggle('hidden', !isAdmin);
+
+    // Jika non-admin dan sub-tab aktif adalah saldo, pindah ke users
+    const activeSub = document.querySelector('#tabSetting .tab.active')?.dataset.subtab;
+    if (!isAdmin && activeSub === 'saldo') {
+      document.querySelectorAll('#tabSetting .tab').forEach(b => b.classList.remove('active'));
+      const usersTab = document.querySelector('#tabSetting .tab[data-subtab="users"]');
+      usersTab.classList.add('active');
+      document.getElementById('subUsers').classList.remove('hidden');
+      document.getElementById('subSaldo').classList.add('hidden');
+      document.getElementById('subItem').classList.add('hidden');
+    }
+
+    this.loadUsers();
+    if (isAdmin) this.loadSaldoAwal();
+  },
+
   async loadSaldoAwal() {
     const { data, error } = await window.sb
       .from('settings').select('*').eq('key', 'opening_balance_global').maybeSingle();
@@ -47,6 +69,7 @@ window.AppSettings = {
       .upsert({ key: 'opening_balance_global', value: val }, { onConflict: 'key' });
 
     if (error) {
+      console.error('settings upsert error:', error);
       document.getElementById('saldoAwalMsg').textContent = 'Gagal: ' + error.message;
     } else {
       document.getElementById('saldoAwalMsg').textContent = 'Saldo awal disimpan.';
