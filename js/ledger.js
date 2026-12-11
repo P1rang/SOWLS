@@ -16,10 +16,6 @@ window.AppLedger = {
 
     document.getElementById('addEntryBtn')
       .addEventListener('click', () => this.addEntry());
-    document.getElementById('submitReportBtn')
-      .addEventListener('click', () => this.submitReport());
-    document.getElementById('unlockReportBtn')
-      .addEventListener('click', () => this.unlockReport());
 
     document.getElementById('btnCamera')
       .addEventListener('click', () => this.handlePick('camera'));
@@ -87,14 +83,11 @@ window.AppLedger = {
     document.getElementById('openingBal').textContent = window.AppUtils.rupiah(report.opening_balance);
     document.getElementById('closingBal').textContent = window.AppUtils.rupiah(report.closing_balance);
 
-    const isDraft = report.status === 'draft';
-    const isAdmin = window.AppAuth.hasRole('admin');
-    const isSubmitted = report.status === 'submitted';
-
-    document.getElementById('addEntryForm').classList.toggle('hidden', !isDraft);
+    // Form tambah baris selalu terbuka; tombol Submit/Buka Kunci disembunyikan
+    document.getElementById('addEntryForm').classList.remove('hidden');
     document.getElementById('entryDate').value = report.report_date;
-    document.getElementById('submitReportBtn').classList.toggle('hidden', !isDraft);
-    document.getElementById('unlockReportBtn').classList.toggle('hidden', !(isAdmin && isSubmitted));
+    document.getElementById('submitReportBtn').classList.add('hidden');
+    document.getElementById('unlockReportBtn').classList.add('hidden');
 
     const { data, error } = await window.sb.from('ledger_entries')
       .select('*')
@@ -104,13 +97,20 @@ window.AppLedger = {
     if (error) return alert(error.message);
 
     window.AppState.entries = data;
-    this.render(data, isDraft, isAdmin);
+    this.render(data);
   },
 
-  render(entries, isDraft, isAdmin) {
+  render(entries) {
     const tbody = document.querySelector('#ledgerTable tbody');
     tbody.innerHTML = '';
     const U = window.AppUtils;
+    const isAdmin = window.AppAuth.hasRole('admin');
+
+    // Hitung apakah laporan sudah terkunci (lebih dari 2 hari)
+    const reportDate = new Date(window.AppState.activeReport.report_date);
+    const twoDaysAgo = new Date();
+    twoDaysAgo.setDate(twoDaysAgo.getDate() - 2);
+    const isLocked = reportDate < twoDaysAgo;
 
     if (!entries.length) {
       tbody.innerHTML = '<tr><td colspan="11" class="muted">Belum ada baris.</td></tr>';
@@ -120,10 +120,9 @@ window.AppLedger = {
     entries.forEach(e => {
       const tr = document.createElement('tr');
       tr.className = e.entry_type;
-      const isOwner = e.created_by === window.AppState.currentUser.id;
 
-      const canEdit = isAdmin || (isDraft && isOwner);
-      const canDelete = isAdmin || (isDraft && isOwner);
+      const canEdit = isAdmin || !isLocked;
+      const canDelete = isAdmin || !isLocked;
 
       tr.innerHTML = `
         <td>${e.entry_date}</td>
@@ -283,53 +282,6 @@ window.AppLedger = {
 
     const { data: fresh } = await window.sb.from('reports').select('*').eq('id', report.id).single();
     window.AppState.activeReport = fresh;
-    await this.load();
-  },
-
-  async submitReport() {
-    if (!confirm('Submit? Setelah ini laporan terkunci dan hanya admin yang bisa membuka.')) return;
-    const report = window.AppState.activeReport;
-
-    const { data, error } = await window.sb
-      .from('reports')
-      .update({ status: 'submitted' })
-      .eq('id', report.id)
-      .select();
-
-    if (error) {
-      console.error('Submit error:', error);
-      return alert('Gagal submit: ' + error.message);
-    }
-    if (!data || data.length === 0) {
-      return alert('Gagal submit: laporan tidak ditemukan atau policy menolak.');
-    }
-
-    window.AppState.activeReport = data[0];
-    await this.load();
-  },
-
-  async unlockReport() {
-    if (!window.AppAuth.hasRole('admin')) {
-      return alert('Hanya admin yang boleh membuka kunci.');
-    }
-    if (!confirm('Buka kunci laporan ini? Status akan kembali ke draft dan bisa diedit.')) return;
-
-    const report = window.AppState.activeReport;
-    const { data, error } = await window.sb
-      .from('reports')
-      .update({ status: 'draft' })
-      .eq('id', report.id)
-      .select();
-
-    if (error) {
-      console.error('Unlock error:', error);
-      return alert('Gagal buka kunci: ' + error.message);
-    }
-    if (!data || data.length === 0) {
-      return alert('Gagal buka kunci: laporan tidak ditemukan atau policy menolak.');
-    }
-
-    window.AppState.activeReport = data[0];
     await this.load();
   }
 };

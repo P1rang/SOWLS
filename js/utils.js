@@ -9,13 +9,6 @@ window.AppUtils = {
   show(el) { el.classList.remove('hidden'); },
   hide(el) { el.classList.add('hidden'); },
 
-  /**
-   * Kompresi gambar untuk nota.
-   * - Lebar maks 1600px (cukup untuk teks nota)
-   * - Kualitas JPEG 0.75
-   * - Sharpening ringan agar tulisan tetap tajam
-   * Hasil biasanya 150–400 KB.
-   */
   async compressImage(file, maxWidth = 1600, quality = 0.75) {
     return new Promise((resolve) => {
       const reader = new FileReader();
@@ -50,9 +43,6 @@ window.AppUtils = {
     });
   },
 
-  /**
-   * Sharpening ringan via convolution kernel 3x3.
-   */
   sharpen(ctx, w, h) {
     try {
       const imgData = ctx.getImageData(0, 0, w, h);
@@ -93,7 +83,13 @@ window.AppUtils = {
       input.type = 'file';
       input.accept = 'image/*';
       input.capture = 'environment';
-      input.onchange = () => resolve(input.files[0] || null);
+      input.style.display = 'none';
+      document.body.appendChild(input);
+      input.addEventListener('change', () => {
+        const file = input.files[0] || null;
+        document.body.removeChild(input);
+        resolve(file);
+      });
       input.click();
     });
   },
@@ -103,7 +99,13 @@ window.AppUtils = {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'image/*';
-      input.onchange = () => resolve(input.files[0] || null);
+      input.style.display = 'none';
+      document.body.appendChild(input);
+      input.addEventListener('change', () => {
+        const file = input.files[0] || null;
+        document.body.removeChild(input);
+        resolve(file);
+      });
       input.click();
     });
   }
