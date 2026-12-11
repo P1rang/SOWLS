@@ -4,17 +4,6 @@ window.AppReports = {
       .addEventListener('click', () => this.openReport());
     document.getElementById('reportDate')
       .addEventListener('change', () => this.checkExisting());
-
-    document.querySelectorAll('.tab').forEach(btn => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        const tab = btn.dataset.tab;
-        document.getElementById('tabLedger').classList.toggle('hidden', tab !== 'ledger');
-        document.getElementById('tabRecap').classList.toggle('hidden', tab !== 'recap');
-        if (tab === 'recap') window.AppRecap.refresh();
-      });
-    });
   },
 
   setDefaultDate() {
@@ -39,7 +28,6 @@ window.AppReports = {
     const date = document.getElementById('reportDate').value;
     if (!date) return alert('Pilih tanggal.');
 
-    // Selalu panggil RPC — idempoten: buat baru atau kembalikan yang lama
     const { data: reportId, error } = await window.sb
       .rpc('create_report_for_date', { p_date: date });
     if (error) {
@@ -48,8 +36,15 @@ window.AppReports = {
     }
 
     const { data: report, error: fetchErr } = await window.sb
-      .from('reports').select('*').eq('id', reportId).single();
-    if (fetchErr) return alert(fetchErr.message);
+      .from('reports').select('*').eq('id', reportId).maybeSingle();
+
+    if (fetchErr) {
+      console.error('Fetch report error:', fetchErr);
+      return alert(`Gagal mengambil laporan: ${fetchErr.message}`);
+    }
+    if (!report) {
+      return alert('Laporan tidak dapat diakses.');
+    }
 
     window.AppState.activeReport = report;
     await window.AppLedger.load();

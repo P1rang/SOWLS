@@ -6,6 +6,23 @@ window.AppAuth = {
 
     document.getElementById('loginBtn').addEventListener('click', () => this.login());
     document.getElementById('logoutBtn').addEventListener('click', () => this.logout());
+
+    // Tab switching utama
+    document.querySelectorAll('.tabbar .tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tabbar .tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.tab;
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+        const map = { kas: 'tabKas', inventory: 'tabInventory', laporan: 'tabLaporan', setting: 'tabSetting' };
+        document.getElementById(map[tab]).classList.remove('hidden');
+        if (tab === 'laporan') window.AppLaporan.refresh();
+        if (tab === 'setting') {
+          window.AppSettings.loadSaldoAwal();
+          window.AppSettings.loadUsers();
+        }
+      });
+    });
   },
 
   roles() {
@@ -26,13 +43,15 @@ window.AppAuth = {
       this.roles().join(', ') || '-';
 
     if (this.hasRole('admin')) {
-      document.getElementById('adminPanel').classList.remove('hidden');
-      window.AppUsers.init();
+      document.getElementById('usersAdminPanel').classList.remove('hidden');
     }
 
+    window.AppItems.init();
+    window.AppUsers.init();
+    window.AppSettings.init();
     window.AppLedger.init();
     window.AppReports.init();
-    window.AppRecap.init();
+    window.AppLaporan.init();
     window.AppReports.setDefaultDate();
   },
 

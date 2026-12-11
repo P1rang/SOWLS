@@ -1,100 +1,162 @@
 window.AppItems = {
+  // Cache item yang dipilih dari saran (untuk dikirim saat simpan entry)
+  selectedItemId: null,
+  searchTimer: null,
+
   init() {
-    document.getElementById('addItemBtn')
-      .addEventListener('click', () => this.addItem());
-    document.getElementById('closeModalBtn')
-      .addEventListener('click', () => this.closeModal());
-    document.getElementById('submitReportBtn')
-      .addEventListener('click', () => {
-        window.AppReports.submitReport(window.AppState.activeReportId);
-      });
+    const input = document.getElementById('entryDesc');
+    const suggest = document.getElementById('descSuggest');
+    const warning = document.getElementById('descWarning');
 
-    // Hitung total otomatis
-    const recalc = () => {
-      const q = parseFloat(document.getElementById('itemQty').value) || 0;
-      const p = parseFloat(document.getElementById('itemPrice').value) || 0;
-      document.getElementById('itemTotal').value = q * p;
-    };
-    document.getElementById('itemQty').addEventListener('input', recalc);
-    document.getElementById('itemPrice').addEventListener('input', recalc);
-  },
-
-  async openModal(reportId) {
-    window.AppState.activeReportId = reportId;
-
-    const { data, error } = await window.sb.from('reports')
-      .select('*, expense_items(*)')
-      .eq('id', reportId).single();
-    if (error) return alert(error.message);
-
-    const isDraft = data.status === 'draft';
-    const U = window.AppUtils;
-    const container = document.getElementById('editItems');
-
-    container.innerHTML = data.expense_items.length
-      ? data.expense_items.map(i => `
-          <div class="item-line">
-            <strong>${i.item_name}</strong> — ${i.quantity} × ${U.rupiah(i.price)}
-            = <strong>${U.rupiah(i.total)}</strong>
-            ${i.receipt_url ? `<br><a href="${i.receipt_url}" target="_blank">📎 Lihat Nota</a>` : ''}
-            ${isDraft ? `<br><button class="danger" data-id="${i.id}"
-              style="max-width:120px;margin-top:6px;">Hapus</button>` : ''}
-          </div>`).join('')
-      : '<p class="muted">Belum ada item.</p>';
-
-    // Hapus item (event delegation)
-    container.querySelectorAll('button.danger').forEach(btn => {
-      btn.addEventListener('click', () => this.deleteItem(btn.dataset.id));
+    input.addEventListener('input', () => {
+      this.selectedItemId = null;
+      warning.textContent = '';
+      clearTimeout(this.searchTimer);
+      const q = input.value.trim();
+      if (q.length < 2) {
+        suggest.classList.add('hidden');
+        return;
+      }
+      this.searchTimer = setTimeout(() => this.search(q), 250);
     });
 
-    // Disable/enable form tambah
-    ['itemName','itemQty','itemPrice','itemTotal','itemReceipt']
-      .forEach(id => document.getElementById(id).disabled = !isDraft);
-    document.getElementById('addItemBtn').disabled = !isDraft;
-    document.getElementById('submitReportBtn').classList.toggle('hidden', !isDraft);
-
-    document.getElementById('editModal').classList.remove('hidden');
+    // Klik di luar menutup dropdown
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.autocomplete-wrap')) {
+        suggest.classList.add('hidden');
+      }
+    });
   },
 
-  closeModal() {
-    document.getElementById('editModal').classList.add('hidden');
-    window.AppReports.loadReports();
-  },
+  async search(q) {
+    const suggest = document.getElementById('descSuggest');
+    const warning = document.getElementById('descWarning');
 
-  async addItem() {
-    const name = document.getElementById('itemName').value.trim();
-    const qty = parseFloat(document.getElementById('itemQty').value);
-    const price = parseFloat(document.getElementById('itemPrice').value);
-    if (!name || !qty || !price) return alert('Lengkapi nama, jumlah, harga.');
+    const { data, error } = await window.sb.rpc('find_similar_items', {
+      p_query: q,
+      p_limit: 5
+    });
 
-    const total = qty * price;
-    const fileInput = document.getElementById('itemReceipt');
-    let receiptUrl = null;
-
-    if (fileInput.files.length) {
-      const file = await window.AppUtils.compressImage(fileInput.files[0]);
-      const path = `${window.AppState.currentUser.id}/${Date.now()}_${file.name}`;
-      const { error: upErr } = await window.sb.storage.from('receipts').upload(path, file);
-      if (upErr) return alert('Upload gagal: ' + upErr.message);
-      receiptUrl = window.sb.storage.from('receipts').getPublicUrl(path).data.publicUrl;
+    if (error) {
+      console.error('find_similar_items error:', error);
+      return;
     }
 
-    const { error } = await window.sb.from('expense_items').insert({
-      report_id: window.AppState.activeReportId,
-      item_name: name, quantity: qty, price, total, receipt_url: receiptUrl
-    });
-    if (error) return alert(error.message);
+    suggest.innerHTML = '';
 
-    ['itemName','itemQty','itemPrice','itemTotal','itemReceipt']
-      .forEach(id => document.getElementById(id).value = '');
-    this.openModal(window.AppState.activeReportId);
+    if (!data || data.length === 0) {
+      suggest.classList.add('hidden');
+      warning.textContent = 'Belum ada item mirip. Akan dibuat item baru saat disimpan.';
+      return;
+    }
+
+    warning.textContent = 'Ditemukan nama mirip. Pilih salah satu, atau lanjut ketik item baru.';
+
+    data.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'autocomplete-item';
+      div.innerHTML = `${item.name} <span class="section-tag">${item.section}</span>`;
+      div.addEventListener('click', () => this.pick(item));
+      suggest.appendChild(div);
+    });
+
+    suggest.classList.remove('hidden');
   },
 
-  async deleteItem(itemId) {
-    if (!confirm('Hapus item ini?')) return;
-    const { error } = await window.sb.from('expense_items')
-      .delete().eq('id', itemId);
+  pick(item) {
+    this.selectedItemId = item.id;
+    document.getElementById('entryDesc').value = item.name;
+    document.getElementById('entrySection').value = item.section;
+    document.getElementById('descSuggest').classList.add('hidden');
+    document.getElementById('descWarning').textContent =
+      `Menggunakan item: ${item.name}`;
+  },
+
+  // Dipanggil ledger saat menyimpan entry.
+  // Jika user memilih dari saran, pakai ID itu.
+  // Jika tidak, buat/lookup item berdasarkan nama.
+  async resolveItemId(name, section) {
+    if (this.selectedItemId) {
+      return this.selectedItemId;
+    }
+
+    const { data, error } = await window.sb.rpc('upsert_item_from_entry', {
+      p_name: name,
+      p_section: section,
+      p_unit: 'pcs',
+      p_ref_price: 0
+    });
+
+    if (error) {
+      console.error('upsert_item_from_entry error:', error);
+      return null;
+    }
+    return data;
+  },
+
+  reset() {
+    this.selectedItemId = null;
+    document.getElementById('descSuggest').classList.add('hidden');
+    document.getElementById('descWarning').textContent = '';
+  },
+
+  // ===== Untuk sub-panel SETTING → ITEM =====
+  async loadList() {
+    const search = (document.getElementById('itemSearch')?.value || '').trim();
+    const sectionFilter = document.getElementById('itemSectionFilter')?.value || '';
+
+    let query = window.sb.from('items').select('*').order('name');
+    if (sectionFilter) query = query.eq('section', sectionFilter);
+    if (search) query = query.ilike('name', `%${search}%`);
+
+    const { data, error } = await query;
     if (error) return alert(error.message);
-    this.openModal(window.AppState.activeReportId);
+
+    const wrap = document.getElementById('itemList');
+    if (!data.length) {
+      wrap.innerHTML = '<p class="muted">Belum ada item.</p>';
+      return;
+    }
+
+    const isAdmin = window.AppAuth.hasRole('admin','backoffice');
+    wrap.innerHTML = `
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Nama</th>
+              <th>Bagian</th>
+              <th>Satuan</th>
+              <th>Harga Acuan</th>
+              <th>Dibuat</th>
+              ${isAdmin ? '<th></th>' : ''}
+            </tr>
+          </thead>
+          <tbody>
+            ${data.map(i => `
+              <tr>
+                <td>${i.name}</td>
+                <td>${i.section}</td>
+                <td>${i.unit || '-'}</td>
+                <td>${window.AppUtils.rupiah(i.ref_price)}</td>
+                <td class="muted">${(i.created_at || '').slice(0,10)}</td>
+                ${isAdmin ? `<td><button class="danger" data-id="${i.id}" style="padding:4px 8px;font-size:12px;">Hapus</button></td>` : ''}
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    wrap.querySelectorAll('button.danger').forEach(btn => {
+      btn.addEventListener('click', () => this.deleteItem(btn.dataset.id));
+    });
+  },
+
+  async deleteItem(id) {
+    if (!confirm('Hapus item ini? Entry lama yang memakainya tidak terhapus.')) return;
+    const { error } = await window.sb.from('items').delete().eq('id', id);
+    if (error) return alert(error.message);
+    this.loadList();
   }
 };

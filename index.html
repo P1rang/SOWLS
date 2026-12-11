@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Buku Besar Kafe</title>
+  <title>Catatan Kas dan Belanja Sleepless Owls</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-<!-- LOGIN -->
+<!-- ================= LOGIN ================= -->
 <div id="authSection" class="card">
   <h2>Login</h2>
   <p class="muted">Kasir/Backoffice: username. Admin: email lengkap.</p>
@@ -19,41 +19,29 @@
   <p id="loginMsg" class="muted"></p>
 </div>
 
-<!-- APLIKASI -->
+<!-- ================= APLIKASI ================= -->
 <div id="mainSection" class="hidden">
-  <div class="card">
-    <div class="row" style="align-items:center;">
-      <div>
-        <strong id="whoAmI"></strong><br>
-        <span id="roleLabel" class="muted"></span>
-      </div>
-      <button id="logoutBtn" class="ghost" style="max-width:120px;">Logout</button>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="app-title">Catatan Kas dan Belanja <span>Sleepless Owls</span></div>
+    <div class="app-user">
+      <strong id="whoAmI"></strong>
+      <span id="roleLabel" class="muted"></span>
+      <button id="logoutBtn" class="ghost" style="max-width:100px;">Logout</button>
     </div>
-  </div>
+  </header>
 
-  <!-- Panel Admin -->
-  <div id="adminPanel" class="card hidden">
-    <h3>Buat Akun Baru</h3>
-    <input id="newUsername" placeholder="Username (tanpa @)">
-    <input id="newPassword" type="password" placeholder="Password">
-    <select id="newRole">
-      <option value="kasir">Kasir</option>
-      <option value="backoffice">Backoffice</option>
-    </select>
-    <button id="createUserBtn">Buat Akun</button>
-    <p id="createMsg" class="muted"></p>
-  </div>
+  <!-- TAB BAR -->
+  <nav class="tabbar">
+    <button class="tab active" data-tab="kas">KAS/BELANJA</button>
+    <button class="tab" data-tab="inventory">INVENTORY</button>
+    <button class="tab" data-tab="laporan">LAPORAN</button>
+    <button class="tab" data-tab="setting">SETTING</button>
+  </nav>
 
-  <!-- Navigasi -->
-  <div class="card">
-    <div class="tabs">
-      <button class="tab active" data-tab="ledger">Buku Harian</button>
-      <button class="tab" data-tab="recap">Rekap Periode</button>
-    </div>
-  </div>
-
-  <!-- Tab: Buku Harian -->
-  <div id="tabLedger">
+  <!-- ============ TAB: KAS/BELANJA ============ -->
+  <section id="tabKas" class="tab-panel">
     <div class="card">
       <h3>Buku Harian</h3>
       <label class="muted">Tanggal</label>
@@ -112,14 +100,20 @@
             <option value="masuk">Masuk</option>
           </select>
         </div>
-        <input id="entryDesc" placeholder="Deskripsi (contoh: beli kopi)">
+
+        <!-- Autocomplete item -->
+        <div class="autocomplete-wrap">
+          <input id="entryDesc" placeholder="Nama barang / deskripsi" autocomplete="off">
+          <div id="descSuggest" class="autocomplete-list hidden"></div>
+        </div>
+        <p id="descWarning" class="muted"></p>
+
         <div class="row">
           <input id="entryQty" type="number" placeholder="Qty" value="1">
           <input id="entryPrice" type="number" placeholder="Harga Satuan">
         </div>
         <input id="entryTotal" placeholder="Subtotal (otomatis)" readonly>
 
-        <!-- Bukti transaksi -->
         <div class="row" style="margin-top:8px;">
           <button type="button" id="btnCamera" class="ghost">📷 Kamera</button>
           <button type="button" id="btnGallery" class="ghost">🖼️ Galeri</button>
@@ -133,12 +127,20 @@
         <button id="addEntryBtn">Tambah Baris</button>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Tab: Rekap -->
-  <div id="tabRecap" class="hidden">
+  <!-- ============ TAB: INVENTORY ============ -->
+  <section id="tabInventory" class="tab-panel hidden">
     <div class="card">
-      <h3>Rekap Periode</h3>
+      <h3>Inventory</h3>
+      <p class="muted">Kontrol stok harian akan tersedia di Tahap 2. Sementara ini, daftar item master bisa dilihat di tab SETTING → Item.</p>
+    </div>
+  </section>
+
+  <!-- ============ TAB: LAPORAN ============ -->
+  <section id="tabLaporan" class="tab-panel hidden">
+    <div class="card">
+      <h3>Laporan</h3>
       <div class="row">
         <button class="ghost period-btn" data-period="today">Today</button>
         <button class="ghost period-btn" data-period="wtd">WTD</button>
@@ -146,22 +148,93 @@
         <button class="ghost period-btn" data-period="ytd">YTD</button>
       </div>
       <div class="row" style="margin-top:8px;">
-        <input id="recapFrom" type="date">
-        <input id="recapTo" type="date">
+        <input id="lapFrom" type="date">
+        <input id="lapTo" type="date">
       </div>
-      <button id="recapCustomBtn">Terapkan Rentang</button>
-      <div id="recapResult" style="margin-top:12px;"></div>
+      <div class="row" style="margin-top:8px;">
+        <select id="lapSection">
+          <option value="">Semua Bagian</option>
+          <option value="umum">Umum</option>
+          <option value="bar">Bar</option>
+          <option value="dapur">Dapur</option>
+          <option value="listrik">Listrik</option>
+        </select>
+        <select id="lapType">
+          <option value="">Masuk & Keluar</option>
+          <option value="masuk">Masuk</option>
+          <option value="keluar">Keluar</option>
+        </select>
+      </div>
+      <input id="lapSearch" placeholder="Cari deskripsi...">
+      <button id="lapApplyBtn">Terapkan</button>
+      <div id="lapResult" style="margin-top:12px;"></div>
     </div>
-  </div>
+  </section>
+
+  <!-- ============ TAB: SETTING ============ -->
+  <section id="tabSetting" class="tab-panel hidden">
+    <div class="card">
+      <h3>Setting</h3>
+      <div class="tabs">
+        <button class="tab active" data-subtab="users">USERS</button>
+        <button class="tab" data-subtab="saldo">SALDO AWAL</button>
+        <button class="tab" data-subtab="item">ITEM</button>
+      </div>
+    </div>
+
+    <!-- Sub: USERS -->
+    <div id="subUsers" class="card">
+      <h3>USERS</h3>
+      <p id="usersMsg" class="muted"></p>
+      <div id="usersAdminPanel" class="hidden">
+        <input id="newUsername" placeholder="Username (tanpa @)">
+        <input id="newPassword" type="password" placeholder="Password">
+        <select id="newRole">
+          <option value="kasir">Kasir</option>
+          <option value="backoffice">Backoffice</option>
+          <option value="admin">Admin</option>
+        </select>
+        <button id="createUserBtn">Buat Akun</button>
+      </div>
+      <div id="usersList" style="margin-top:12px;"></div>
+    </div>
+
+    <!-- Sub: SALDO AWAL -->
+    <div id="subSaldo" class="card hidden">
+      <h3>Saldo Awal (Admin)</h3>
+      <p class="muted">Saldo awal sistem. Perubahan hanya bisa dilakukan admin.</p>
+      <input id="saldoAwalInput" type="number" placeholder="Saldo awal global">
+      <button id="saldoAwalSaveBtn">Simpan</button>
+      <p id="saldoAwalMsg" class="muted"></p>
+    </div>
+
+    <!-- Sub: ITEM -->
+    <div id="subItem" class="card hidden">
+      <h3>Item Master</h3>
+      <div class="row">
+        <input id="itemSearch" placeholder="Cari item...">
+        <select id="itemSectionFilter">
+          <option value="">Semua Bagian</option>
+          <option value="umum">Umum</option>
+          <option value="bar">Bar</option>
+          <option value="dapur">Dapur</option>
+          <option value="listrik">Listrik</option>
+        </select>
+      </div>
+      <div id="itemList" style="margin-top:12px;"></div>
+    </div>
+  </section>
 </div>
 
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
 <script src="js/auth.js"></script>
+<script src="js/items.js"></script>
 <script src="js/users.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/ledger.js"></script>
 <script src="js/reports.js"></script>
-<script src="js/recap.js"></script>
+<script src="js/laporan.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

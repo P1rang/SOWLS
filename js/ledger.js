@@ -74,14 +74,9 @@ window.AppLedger = {
     const isAdmin = window.AppAuth.hasRole('admin');
     const isSubmitted = report.status === 'submitted';
 
-    // Form tambah baris hanya saat draft
     document.getElementById('addEntryForm').classList.toggle('hidden', !isDraft);
     document.getElementById('entryDate').value = report.report_date;
-
-    // Tombol submit hanya saat draft
     document.getElementById('submitReportBtn').classList.toggle('hidden', !isDraft);
-
-    // Tombol buka kunci hanya untuk admin saat submitted
     document.getElementById('unlockReportBtn').classList.toggle('hidden', !(isAdmin && isSubmitted));
 
     const { data, error } = await window.sb.from('ledger_entries')
@@ -109,7 +104,6 @@ window.AppLedger = {
       const tr = document.createElement('tr');
       tr.className = e.entry_type;
       const isOwner = e.created_by === window.AppState.currentUser.id;
-      // Hapus: draft & (pemilik atau admin/backoffice), atau submitted & admin
       const canDelete =
         (isDraft && (isOwner || window.AppAuth.hasRole('admin','backoffice'))) ||
         (!isDraft && isAdmin);
@@ -148,8 +142,9 @@ window.AppLedger = {
       return alert('Lengkapi tanggal, deskripsi, qty, harga.');
     }
 
-    let receiptUrl = null;
+    const itemId = await window.AppItems.resolveItemId(desc, section);
 
+    let receiptUrl = null;
     if (this.pendingFile) {
       const file = this.pendingFile;
       const path = `${window.AppState.currentUser.id}/${Date.now()}_${file.name}`;
@@ -158,7 +153,6 @@ window.AppLedger = {
       receiptUrl = window.sb.storage.from('receipts').getPublicUrl(path).data.publicUrl;
     }
 
-    // created_by TIDAK dikirim — database mengisinya dengan auth.uid()
     const { error } = await window.sb.from('ledger_entries').insert({
       report_id: report.id,
       entry_date: date,
@@ -167,7 +161,8 @@ window.AppLedger = {
       description: desc,
       qty,
       unit_price: price,
-      receipt_url: receiptUrl
+      receipt_url: receiptUrl,
+      item_id: itemId
     });
 
     if (error) {
@@ -185,6 +180,7 @@ window.AppLedger = {
       .forEach(id => document.getElementById(id).value = '');
     document.getElementById('entryQty').value = '1';
     this.clearPhoto();
+    window.AppItems.reset();
 
     await this.load();
   },
