@@ -101,7 +101,6 @@
           </select>
         </div>
 
-        <!-- Autocomplete item -->
         <div class="autocomplete-wrap">
           <input id="entryDesc" placeholder="Nama barang / deskripsi" autocomplete="off">
           <div id="descSuggest" class="autocomplete-list hidden"></div>
@@ -224,6 +223,36 @@
       <div id="itemList" style="margin-top:12px;"></div>
     </div>
   </section>
+</div>
+
+<!-- ================= MODAL EDIT ENTRY ================= -->
+<div id="editEntryModal" class="modal-bg hidden">
+  <div class="modal">
+    <h3>Edit Baris</h3>
+    <div class="row">
+      <input id="editEntryDate" type="date">
+      <select id="editEntrySection">
+        <option value="umum">Umum</option>
+        <option value="bar">Bar</option>
+        <option value="dapur">Dapur</option>
+        <option value="listrik">Listrik</option>
+      </select>
+      <select id="editEntryType">
+        <option value="keluar">Keluar</option>
+        <option value="masuk">Masuk</option>
+      </select>
+    </div>
+    <input id="editEntryDesc" placeholder="Deskripsi">
+    <div class="row">
+      <input id="editEntryQty" type="number" placeholder="Qty">
+      <input id="editEntryPrice" type="number" placeholder="Harga Satuan">
+    </div>
+    <input id="editEntryTotal" placeholder="Subtotal (otomatis)" readonly>
+    <div class="row">
+      <button id="editEntryCancelBtn" class="ghost">Batal</button>
+      <button id="editEntrySaveBtn" class="success">Simpan</button>
+    </div>
+  </div>
 </div>
 
 <script src="js/config.js"></script>
