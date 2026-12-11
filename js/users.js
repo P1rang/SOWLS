@@ -31,7 +31,6 @@ window.AppUsers = {
     document.getElementById('newUsername').value = '';
     document.getElementById('newPassword').value = '';
 
-    // Refresh daftar user (jika ada)
     if (window.AppSettings) window.AppSettings.loadUsers();
   }
 };
