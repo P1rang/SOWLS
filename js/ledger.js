@@ -1,5 +1,6 @@
 window.AppLedger = {
   pendingFile: null,
+  previewJpeg: null,
   editingEntryId: null,
 
   init() {
@@ -24,7 +25,6 @@ window.AppLedger = {
     document.getElementById('btnClearPhoto')
       .addEventListener('click', () => this.clearPhoto());
 
-    // Form tambah modal
     document.getElementById('showModalFormBtn')
       .addEventListener('click', () => this.openModalForm());
     document.getElementById('modalCancelBtn')
@@ -32,7 +32,6 @@ window.AppLedger = {
     document.getElementById('modalSaveBtn')
       .addEventListener('click', () => this.addModal());
 
-    // Modal edit entry
     const editQty = document.getElementById('editEntryQty');
     const editPrice = document.getElementById('editEntryPrice');
     const editTotal = document.getElementById('editEntryTotal');
@@ -52,7 +51,6 @@ window.AppLedger = {
   openModalForm() {
     const report = window.AppState.activeReport;
     if (!report) return alert('Buka laporan dulu sebelum menambah modal.');
-
     document.getElementById('modalDate').value = report.report_date;
     document.getElementById('modalAmount').value = '';
     document.getElementById('modalDesc').value = 'Modal';
@@ -110,25 +108,29 @@ window.AppLedger = {
 
     if (!picked) return;
 
-    const compressed = await U.compressImage(picked);
-    this.pendingFile = compressed;
-    this.showPreview(compressed);
+    const { jpeg, pdf } = await U.compressAndConvertToPdf(picked);
+    this.pendingFile = pdf;
+    this.previewJpeg = jpeg;
+    this.showPreview(jpeg, pdf);
   },
 
-  showPreview(file) {
+  showPreview(jpegFile, pdfFile) {
     const wrap = document.getElementById('previewWrap');
     const img = document.getElementById('previewImg');
     const info = document.getElementById('previewInfo');
 
-    const url = URL.createObjectURL(file);
+    const url = URL.createObjectURL(jpegFile);
     img.src = url;
     img.onload = () => URL.revokeObjectURL(url);
-    info.textContent = `Ukuran setelah kompresi: ${(file.size / 1024).toFixed(0)} KB`;
+    info.textContent =
+      `JPEG: ${(jpegFile.size / 1024).toFixed(0)} KB · ` +
+      `PDF (diunggah): ${(pdfFile.size / 1024).toFixed(0)} KB`;
     wrap.classList.remove('hidden');
   },
 
   clearPhoto() {
     this.pendingFile = null;
+    this.previewJpeg = null;
     document.getElementById('previewWrap').classList.add('hidden');
     document.getElementById('previewImg').src = '';
     document.getElementById('previewInfo').textContent = '';

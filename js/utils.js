@@ -9,7 +9,12 @@ window.AppUtils = {
   show(el) { el.classList.remove('hidden'); },
   hide(el) { el.classList.add('hidden'); },
 
-  async compressImage(file, maxWidth = 1600, quality = 0.75) {
+  /**
+   * Kompresi gambar untuk nota.
+   * Lebar maks 1000px, kualitas JPEG 0.55, sharpening ringan.
+   * Target: 50–120 KB untuk dokumentasi.
+   */
+  async compressImage(file, maxWidth = 1000, quality = 0.55) {
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.readAsDataURL(file);
@@ -31,7 +36,6 @@ window.AppUtils = {
           ctx.imageSmoothingEnabled = true;
           ctx.imageSmoothingQuality = 'high';
           ctx.drawImage(img, 0, 0, width, height);
-
           this.sharpen(ctx, width, height);
 
           canvas.toBlob((blob) => {
@@ -75,6 +79,54 @@ window.AppUtils = {
     } catch (err) {
       console.warn('Sharpening dilewati:', err);
     }
+  },
+
+  async loadJsPDF() {
+    if (window.jspdf && window.jspdf.jsPDF) return window.jspdf.jsPDF;
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js';
+      s.onload = () => resolve(window.jspdf.jsPDF);
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+  },
+
+  async imageToPdf(jpegFile) {
+    const jsPDF = await this.loadJsPDF();
+
+    const dataUrl = await new Promise((resolve) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.readAsDataURL(jpegFile);
+    });
+
+    const img = await new Promise((resolve) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.src = dataUrl;
+    });
+
+    const pageW = 148; // A5 width in mm
+    const pageH = Math.round((img.height / img.width) * pageW);
+
+    const pdf = new jsPDF({
+      orientation: pageH > pageW ? 'portrait' : 'landscape',
+      unit: 'mm',
+      format: [pageW, pageH]
+    });
+
+    pdf.addImage(dataUrl, 'JPEG', 0, 0, pageW, pageH, undefined, 'FAST');
+
+    const blob = pdf.output('blob');
+    const outName = jpegFile.name.replace(/\.[^.]+$/, '') + '.pdf';
+    return new File([blob], outName, { type: 'application/pdf' });
+  },
+
+  async compressAndConvertToPdf(file) {
+    const jpeg = await this.compressImage(file);
+    const pdf = await this.imageToPdf(jpeg);
+    return { jpeg, pdf };
   },
 
   pickFromCamera() {
